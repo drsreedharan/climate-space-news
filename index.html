@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Climate & Space News – app v0.3 (3 Dec 2026): only opens links to approved newspapers; topic titles/colours; not listed by search engines -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Climate &amp; Space News</title>
+<meta name="description" content="Personal links to climate and space news from major English-language newspapers.">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0d1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Climate·Space">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1b1d21; --muted: #5f6670; --line: #e3dfd6;
+    --accent: #1f6fb2; --bar: #0d1b2a; --bar-ink: #c9d3df; --bar-active: #ffffff; --chip: #f4c542;
+    --visited: #6b4f9e; --topic: #1f6fb2;
+  }
+  body[data-topic="climate"] { --topic: #2e7d4f; }
+  body[data-topic="space"]   { --topic: #1f5fbf; }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1216; --card: #171b21; --ink: #e8eaed; --muted: #9aa3ad; --line: #262c34;
+      --accent: #7db7ec; --bar: #0a0d11; --bar-ink: #8c97a3; --bar-active: #ffffff; --visited: #b7a1e0; --topic: #7db7ec;
+    }
+    body[data-topic="climate"] { --topic: #6fcf97; }
+    body[data-topic="space"]   { --topic: #8ab4f8; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* -apple-system-body follows the iPad's text-size setting; Android Chrome scales rem with its own setting */
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: -apple-system-body; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.4; -webkit-font-smoothing: antialiased;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: var(--bar); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 16px) 10px calc(env(safe-area-inset-left) + 16px);
+  }
+  .head-inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .head-inner h1 { font-family: Georgia, "Times New Roman", serif; font-size: 1.3rem; font-weight: 700; margin: 0; flex: 1; letter-spacing: .2px; }
+  .head-inner h1 small { display: block; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: .75rem; font-weight: 400; color: var(--bar-ink); letter-spacing: 0; margin-top: 2px; }
+  #refresh {
+    background: transparent; border: 1px solid #3a4a5c; color: #fff; border-radius: 999px;
+    min-width: 44px; min-height: 44px; font-size: 1.2rem; cursor: pointer;
+  }
+  #refresh.spin span { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  main {
+    max-width: 760px; margin: 0 auto;
+    padding: 8px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 96px) calc(env(safe-area-inset-left) + 16px);
+  }
+  .notice { margin: 12px 0; padding: 10px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+  .day { margin-top: 18px; }
+  .day h2 {
+    font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+    margin: 0 0 6px; padding-bottom: 6px; border-bottom: 3px solid var(--topic);
+  }
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { border-bottom: 1px solid var(--line); }
+  .list a {
+    display: block; padding: 12px 2px; text-decoration: none; color: var(--ink);
+    -webkit-tap-highlight-color: rgba(31,111,178,.15);
+  }
+  .list a .t { font-family: Georgia, "Times New Roman", serif; font-size: 1.08rem; font-weight: 600; line-height: 1.32; }
+  .list a:visited .t { color: var(--visited); }
+  .list a .m { display: block; margin-top: 4px; font-size: .82rem; color: var(--muted); }
+  .list a .m b { color: var(--topic); font-weight: 600; }
+  .empty { text-align: center; color: var(--muted); padding: 48px 12px; }
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--bar);
+    padding: 6px calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 8px);
+    display: flex; justify-content: center; gap: 4px; border-top: 1px solid #1f2b38;
+  }
+  nav button {
+    flex: 1; max-width: 200px; min-height: 52px; background: none; border: 0; border-radius: 12px; cursor: pointer;
+    color: var(--bar-ink); font: inherit; font-size: .78rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  }
+  nav button .i { font-size: 1.35rem; line-height: 1; }
+  nav button[aria-selected="true"] { color: var(--bar-active); background: rgba(255,255,255,.08); }
+  nav button[aria-selected="true"] .lbl { border-bottom: 2px solid var(--chip); }
+  header { border-bottom: 4px solid var(--topic); }
+  /* iPad landscape / wide screens: two columns of headlines inside each day */
+  @media (min-width: 1000px) {
+    main, .head-inner { max-width: 1040px; }
+    .list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <h1><span id="title">Climate &amp; Space</span><small id="updated">Loading…</small></h1>
+    <button id="refresh" aria-label="Refresh"><span>↻</span></button>
+  </div>
+</header>
+<main id="main" aria-live="polite"></main>
+<nav id="tabs" role="tablist" aria-label="Topics"></nav>
+
+<script>
+(function () {
+  'use strict';
+  // The published link list (Google Apps Script web app). Public headlines only; the Sheet stays private.
+  var DATA_URL = 'https://script.google.com/macros/s/AKfycbxN4VoHI_yAHEk57FWOPJPXj8Ftt3xW3ATAZDoqNFYDDMS_7BhQBOEc8lIhCIijTJcfmw/exec';
+  // SAFETY: only links to these approved newspaper websites are shown. Anything else is hidden.
+  // This list lives here (in GitHub), separate from the Google Sheet, so tampering with the Sheet cannot add new sites.
+  // When a new newspaper is added to the Sources tab, add its website here too.
+  var APPROVED = ['theguardian.com', 'nytimes.com', 'ft.com', 'npr.org', 'independent.co.uk', 'cbsnews.com',
+    'bbc.co.uk', 'bbc.com', 'economist.com', 'news.sky.com', 'nbcnews.com', 'latimes.com', 'cbc.ca',
+    'aljazeera.com', 'dw.com', 'france24.com', 'abc.net.au', 'scmp.com', 'straitstimes.com',
+    'japantimes.co.jp', 'irishtimes.com', 'dawn.com'];
+  var ICONS = { climate: '🌍', space: '🚀', economy: '📈', markets: '📊', health: '🩺', science: '🔬' };
+
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  var data = null;
+  var current = store.get('csn-topic');
+  var mainEl = document.getElementById('main');
+  var tabsEl = document.getElementById('tabs');
+  var updatedEl = document.getElementById('updated');
+  var titleEl = document.getElementById('title');
+  var refreshBtn = document.getElementById('refresh');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;   // textContent: headlines can never inject code
+    return e;
+  }
+
+  function safeUrl(u) {
+    var url;
+    try { url = new URL(u); } catch (e) { return null; }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (url.username || url.password) return null;
+    var host = url.hostname.toLowerCase();
+    var ok = APPROVED.some(function (d) { return host === d || host.slice(-(d.length + 1)) === '.' + d; });
+    if (!ok) return null;
+    url.protocol = 'https:';          // always open the secure version
+    return url.href;
+  }
+
+  function dayLabel(d) {
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var that = new Date(d); that.setHours(0, 0, 0, 0);
+    var diff = Math.round((today - that) / 86400000);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+
+  function timeLabel(d) { return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+
+  function renderTabs() {
+    tabsEl.textContent = '';
+    data.topics.forEach(function (t) {
+      var b = el('button');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(t === current));
+      b.appendChild(el('span', 'i', ICONS[t.toLowerCase()] || '📰'));
+      b.appendChild(el('span', 'lbl', t));
+      b.addEventListener('click', function () {
+        current = t; store.set('csn-topic', t);
+        renderTabs(); renderList(); window.scrollTo(0, 0);
+      });
+      tabsEl.appendChild(b);
+    });
+    tabsEl.style.display = data.topics.length > 1 ? 'flex' : 'none';
+  }
+
+  function renderList() {
+    mainEl.textContent = '';
+    var items = data.links.filter(function (l) { return l.topic === current && safeUrl(l.url); })
+      .map(function (l) { return { t: l.title, p: l.paper, u: safeUrl(l.url), d: new Date(l.date) }; })
+      .sort(function (a, b) { return b.d - a.d; });
+    document.title = current + ' – Climate & Space News';
+    document.body.setAttribute('data-topic', current.toLowerCase());
+    titleEl.textContent = (ICONS[current.toLowerCase()] || '📰') + ' ' + current;
+    if (!items.length) { mainEl.appendChild(el('p', 'empty', 'No ' + current + ' links in the last 7 days yet.')); return; }
+    var lastLabel = null, list = null;
+    items.forEach(function (it) {
+      var label = dayLabel(it.d);
+      if (label !== lastLabel) {
+        var sec = el('section', 'day');
+        sec.appendChild(el('h2', null, label));
+        list = el('ul', 'list');
+        sec.appendChild(list);
+        mainEl.appendChild(sec);
+        lastLabel = label;
+      }
+      var li = el('li');
+      var a = el('a');
+      a.href = it.u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.appendChild(el('span', 't', it.t));
+      var m = el('span', 'm');
+      m.appendChild(el('b', null, it.p));
+      m.appendChild(document.createTextNode(' · ' + timeLabel(it.d)));
+      a.appendChild(m);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+
+  function showNotice(text) {
+    var n = el('div', 'notice', text);
+    mainEl.insertBefore(n, mainEl.firstChild);
+  }
+
+  function apply(d, fromCache) {
+    if (!d || !Array.isArray(d.topics) || !Array.isArray(d.links)) return false;
+    data = d;
+    if (data.topics.indexOf(current) < 0) current = data.topics[0] || null;
+    var up = d.updated ? new Date(d.updated) : null;
+    updatedEl.textContent = up ? 'Climate & Space News · updated ' + dayLabel(up).replace('Today', 'today').replace('Yesterday', 'yesterday') + ', ' + timeLabel(up) : '';
+    if (!current) { mainEl.textContent = ''; mainEl.appendChild(el('p', 'empty', 'No topics are switched on.')); tabsEl.textContent = ''; return true; }
+    renderTabs(); renderList();
+    if (fromCache) showNotice('Showing the last saved list – could not reach the server. Tap ↻ to try again.');
+    return true;
+  }
+
+  function load() {
+    refreshBtn.classList.add('spin'); refreshBtn.disabled = true;
+    fetch(DATA_URL, { cache: 'no-store', redirect: 'follow' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (d) {
+        if (apply(d, false)) store.set('csn-data', JSON.stringify(d));
+        else throw new Error('bad data');
+      })
+      .catch(function () {
+        var cached = null;
+        try { cached = JSON.parse(store.get('csn-data') || 'null'); } catch (e) {}
+        if (!apply(cached, true)) {
+          mainEl.textContent = '';
+          mainEl.appendChild(el('p', 'empty', 'Could not load the news. Check your internet connection and tap ↻.'));
+          updatedEl.textContent = '';
+        }
+      })
+      .then(function () { refreshBtn.classList.remove('spin'); refreshBtn.disabled = false; });
+  }
+
+  // Show the last saved list instantly, then fetch the fresh one
+  try { var saved = JSON.parse(store.get('csn-data') || 'null'); if (saved) apply(saved, false); } catch (e) {}
+  refreshBtn.addEventListener('click', load);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') load(); });
+  load();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+})();
+</script>
+</body>
+</html>
